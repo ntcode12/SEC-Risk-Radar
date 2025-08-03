@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>10-K Risk Radar</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 40px;
+        }
+
+        .query-section {
+            margin-bottom: 40px;
+        }
+
+        .query-form {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .query-input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e1e8ed;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .query-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .query-button {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .query-button:hover {
+            transform: translateY(-2px);
+        }
+
+        .query-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .filters {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .filter-label {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .filter-select {
+            padding: 8px 12px;
+            border: 1px solid #e1e8ed;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .demo-queries {
+            margin-bottom: 30px;
+        }
+
+        .demo-queries h3 {
+            margin-bottom: 15px;
+            color: #2c3e50;
+        }
+
+        .demo-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .demo-button {
+            padding: 10px 20px;
+            background: #ecf0f1;
+            border: 1px solid #bdc3c7;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        .demo-button:hover {
+            background: #d5dbdb;
+            transform: translateY(-1px);
+        }
+
+        .results-section {
+            margin-top: 30px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #7f8c8d;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result-item {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: transform 0.2s;
+        }
+
+        .result-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .company-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .company-name {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .company-ticker {
+            background: #667eea;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .filing-date {
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+
+        .similarity-score {
+            background: #27ae60;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .risk-topics {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .risk-topic {
+            background: #e74c3c;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+        }
+
+        .chunk-text {
+            color: #2c3e50;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+
+        .filing-link {
+            color: #667eea;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .filing-link:hover {
+            text-decoration: underline;
+        }
+
+        .generated-answer {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+
+        .error {
+            background: #e74c3c;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .query-form {
+                flex-direction: column;
+            }
+            
+            .filters {
+                flex-direction: column;
+            }
+            
+            .demo-buttons {
+                flex-direction: column;
+            }
+            
+            .stats {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 10-K Risk Radar</h1>
+            <p>AI-powered analysis of SEC 10-K risk factors</p>
+        </div>
+
+        <div class="main-content">
+            <div class="query-section">
+                <h2>Query Risk Factors</h2>
+                <p>Ask questions about emerging risks in SEC filings</p>
+                
+                <div class="demo-queries">
+                    <h3>Try these example queries:</h3>
+                    <div class="demo-buttons">
+                        <button class="demo-button" onclick="setQuery('What cybersecurity risks do you see in the latest 10-Ks?')">
+                            🛡️ Cybersecurity Risks
+                        </button>
+                        <button class="demo-button" onclick="setQuery('Supply chain disruption risks in the latest 10-Ks')">
+                            📦 Supply Chain Risks
+                        </button>
+                        <button class="demo-button" onclick="setQuery('Regulatory compliance challenges in the latest 10-Ks')">
+                            ⚖️ Regulatory Risks
+                        </button>
+                        <button class="demo-button" onclick="setQuery('Operational risks in the latest 10-Ks')">
+                            🏥 Operational Risks
+                        </button>
+                            <button class="demo-button" onclick="setQuery('Technology disruption threats in the latest 10-Ks')">
+                            💻 Technology Risks
+                        </button>
+                        <button class="demo-button" onclick="setQuery('Financial market volatility impacts in the latest 10-Ks')">
+                            💰 Financial Risks
+                        </button>
+                    </div>
+                </div>
+
+                <form class="query-form" id="queryForm">
+                    <input 
+                        type="text" 
+                        class="query-input" 
+                        id="queryInput" 
+                        placeholder="Enter your query about SEC risk factors..."
+                        required
+                    >
+                    <button type="submit" class="query-button" id="queryButton">
+                        🔍 Search
+                    </button>
+                </form>
+
+                <div class="filters">
+                    <div class="filter-group">
+                        <label class="filter-label">Company</label>
+                        <select class="filter-select" id="companyFilter">
+                            <option value="">All Companies</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label">Risk Topic</label>
+                        <select class="filter-select" id="topicFilter">
+                            <option value="">All Topics</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label">Max Results</label>
+                        <select class="filter-select" id="maxResults">
+                            <option value="5">5</option>
+                            <option value="10" selected>10</option>
+                            <option value="20">20</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="results-section" id="resultsSection" style="display: none;">
+                <div class="stats" id="stats">
+                    <!-- Stats will be populated here -->
+                </div>
+                
+                <div class="generated-answer" id="generatedAnswer" style="display: none;">
+                    <!-- Generated answer will be populated here -->
+                </div>
+                
+                <div id="resultsList">
+                    <!-- Results will be populated here -->
+                </div>
+            </div>
+
+            <div class="loading" id="loading" style="display: none;">
+                <div class="spinner"></div>
+                <p>Analyzing SEC filings...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://34.229.126.250:8000';
+        
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            loadCompanies();
+            loadRiskTopics();
+            
+            document.getElementById('queryForm').addEventListener('submit', handleQuery);
+        });
+
+        function setQuery(query) {
+            document.getElementById('queryInput').value = query;
+        }
+
+        async function loadCompanies() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/companies`);
+                const data = await response.json();
+                
+                const select = document.getElementById('companyFilter');
+                data.companies.forEach(company => {
+                    const option = document.createElement('option');
+                    option.value = company.name;
+                    option.textContent = `${company.name} (${company.ticker})`;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading companies:', error);
+            }
+        }
+
+        async function loadRiskTopics() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/risk-topics`);
+                const data = await response.json();
+                
+                const select = document.getElementById('topicFilter');
+                data.risk_topics.forEach(topic => {
+                    const option = document.createElement('option');
+                    option.value = topic;
+                    option.textContent = topic.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase());
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading risk topics:', error);
+            }
+        }
+
+        async function handleQuery(event) {
+            event.preventDefault();
+            
+            const query = document.getElementById('queryInput').value.trim();
+            if (!query) return;
+            
+            const companyFilter = document.getElementById('companyFilter').value;
+            const topicFilter = document.getElementById('topicFilter').value;
+            const maxResults = parseInt(document.getElementById('maxResults').value);
+            
+            showLoading();
+            
+            try {
+                const requestBody = {
+                    query: query,
+                    max_results: maxResults
+                };
+                
+                if (companyFilter) {
+                    requestBody.company_filter = [companyFilter];
+                }
+                
+                if (topicFilter) {
+                    requestBody.risk_topic_filter = [topicFilter];
+                }
+                
+                const response = await fetch(`${API_BASE_URL}/query`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                displayResults(data);
+                
+            } catch (error) {
+                console.error('Error executing query:', error);
+                showError('Failed to execute query. Please try again.');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function showLoading() {
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('resultsSection').style.display = 'none';
+            document.getElementById('queryButton').disabled = true;
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('queryButton').disabled = false;
+        }
+
+        function showError(message) {
+            const resultsSection = document.getElementById('resultsSection');
+            resultsSection.style.display = 'block';
+            
+            resultsSection.innerHTML = `
+                <div class="error">
+                    <strong>Error:</strong> ${message}
+                </div>
+            `;
+        }
+
+        function displayResults(data) {
+            const resultsSection = document.getElementById('resultsSection');
+            const statsDiv = document.getElementById('stats');
+            const generatedAnswerDiv = document.getElementById('generatedAnswer');
+            const resultsListDiv = document.getElementById('resultsList');
+            
+            resultsSection.style.display = 'block';
+            
+            // Display stats
+            statsDiv.innerHTML = `
+                <div class="stat-item">
+                    <div class="stat-value">${data.total_results}</div>
+                    <div class="stat-label">Results Found</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">${data.processing_time.toFixed(2)}s</div>
+                    <div class="stat-label">Processing Time</div>
+                </div>
+            `;
+            
+            // Display generated answer if available
+            if (data.generated_answer) {
+                generatedAnswerDiv.style.display = 'block';
+                generatedAnswerDiv.innerHTML = `
+                    <h3>🤖 AI Analysis</h3>
+                    <p>${data.generated_answer}</p>
+                `;
+            } else {
+                generatedAnswerDiv.style.display = 'none';
+            }
+            
+            // Display results
+            resultsListDiv.innerHTML = '';
+            
+            if (data.results && data.results.length > 0) {
+                data.results.forEach(result => {
+                    const resultItem = document.createElement('div');
+                    resultItem.className = 'result-item';
+                    
+                    const riskTopicsHtml = result.risk_topics.map(topic => 
+                        `<span class="risk-topic">${topic.replace('_', ' ')}</span>`
+                    ).join('');
+                    
+                    resultItem.innerHTML = `
+                        <div class="result-header">
+                            <div class="company-info">
+                                <span class="company-name">${result.company_name}</span>
+                                <span class="company-ticker">${result.company_ticker}</span>
+                                <span class="filing-date">${result.filing_date}</span>
+                            </div>
+                            <span class="similarity-score">${(result.similarity_score * 100).toFixed(1)}%</span>
+                        </div>
+                        <div class="risk-topics">
+                            ${riskTopicsHtml}
+                        </div>
+                        <div class="chunk-text">
+                            ${result.chunk_text.substring(0, 300)}${result.chunk_text.length > 300 ? '...' : ''}
+                        </div>
+                        <a href="${result.filing_url}" target="_blank" class="filing-link">
+                            View Full Filing →
+                        </a>
+                    `;
+                    
+                    resultsListDiv.appendChild(resultItem);
+                });
+            } else {
+                resultsListDiv.innerHTML = `
+                    <div class="result-item">
+                        <p>No results found for your query. Try adjusting your search terms or filters.</p>
+                    </div>
+                `;
+            }
+        }
+    </script>
+</body>
+</html> 

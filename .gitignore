@@ -1,0 +1,441 @@
+# 🔒 10-K Risk Radar Security - Comprehensive .gitignore
+# Protects secrets, credentials, and sensitive data
+
+# =================================================================
+# SECRETS & CREDENTIALS (CRITICAL - NEVER COMMIT)
+# =================================================================
+
+# API Keys and Tokens
+*.key
+*.token
+*.secret
+*api_key*
+*api-key*
+*apikey*
+*access_key*
+*secret_key*
+*private_key*
+*auth_token*
+
+# AWS Credentials
+.aws/
+aws-credentials*
+*aws_access_key*
+*aws_secret_key*
+credentials.json
+credentials.yaml
+credentials.yml
+
+# OpenAI & AI Service Keys
+openai_api_key*
+openai-api-key*
+*openai*key*
+anthropic_api_key*
+*anthropic*key*
+
+# SEC API Keys
+sec_api_key*
+sec-api-key*
+*sec*key*
+
+# Database Credentials
+*password*
+*db_pass*
+*db_password*
+*database_url*
+*connection_string*
+db_config.json
+database.env
+
+# Environment Files
+.env
+.env.*
+*.env
+.environment
+environment.yml
+environment.yaml
+
+# SSH Keys and Certificates
+*.pem
+*.ppk
+*.p12
+*.pfx
+id_rsa*
+id_dsa*
+id_ecdsa*
+id_ed25519*
+known_hosts
+authorized_keys
+
+# =================================================================
+# TERRAFORM SECURITY
+# =================================================================
+
+# Terraform State Files (contain sensitive data)
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+terraform.tfstate*
+.terraform/
+.terraform.lock.hcl
+
+# Terraform Variable Files (may contain secrets)
+terraform.tfvars
+terraform.tfvars.json
+*.auto.tfvars
+*.auto.tfvars.json
+variables.tfvars
+secrets.tfvars
+
+# Terraform Plans (may contain sensitive data)
+*.tfplan
+tfplan*
+
+# =================================================================
+# AWS INFRASTRUCTURE
+# =================================================================
+
+# CloudFormation Templates with secrets
+*-secrets.yaml
+*-secrets.yml
+*-credentials.yaml
+*-credentials.yml
+
+# AWS SAM
+.aws-sam/
+samconfig.toml
+
+# CDK
+cdk.out/
+*.d.ts
+node_modules/
+
+# =================================================================
+# PYTHON SECURITY
+# =================================================================
+
+# Python Environment
+venv/
+env/
+ENV/
+*.venv
+.Python
+pyvenv.cfg
+
+# Python Cache & Bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Jupyter Notebooks (may contain outputs with sensitive data)
+.ipynb_checkpoints/
+*.ipynb
+
+# PyCharm
+.idea/
+*.iws
+*.iml
+*.ipr
+
+# =================================================================
+# DATABASE & DATA SECURITY
+# =================================================================
+
+# Database Files
+*.db
+*.sqlite
+*.sqlite3
+*.db3
+*.s3db
+*.sl3
+
+# Database Dumps
+*.sql
+*.dump
+*.backup
+*dump*
+*backup*
+
+# Data Files (may contain sensitive information)
+*.csv
+*.xlsx
+*.xls
+data/
+datasets/
+raw_data/
+sensitive_data/
+
+# =================================================================
+# LOGS & TEMPORARY FILES
+# =================================================================
+
+# Log Files (may contain sensitive information)
+*.log
+*.log.*
+logs/
+log/
+tmp/
+temp/
+.tmp/
+
+# Application Logs
+app.log*
+error.log*
+access.log*
+debug.log*
+audit.log*
+
+# System Files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# =================================================================
+# DEVELOPMENT & BUILD ARTIFACTS
+# =================================================================
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+yarn.lock
+
+# Distribution / Build
+build/
+dist/
+*.tar.gz
+*.zip
+*.rar
+*.7z
+
+# =================================================================
+# DOCKER SECURITY
+# =================================================================
+
+# Docker Files (may contain secrets in build context)
+.dockerignore
+Dockerfile.secrets
+docker-compose.override.yml
+docker-compose.local.yml
+*.dockerfile
+
+# Docker Volumes (may contain sensitive data)
+volumes/
+.docker/
+
+# =================================================================
+# CLOUD PROVIDER SPECIFICS
+# =================================================================
+
+# AWS
+.aws/
+aws.json
+*aws-config*
+
+# Google Cloud
+.gcloud/
+gcloud-config.json
+service-account*.json
+*gcp*key*.json
+
+# Azure
+.azure/
+azure-credentials*
+
+# =================================================================
+# CI/CD SECURITY
+# =================================================================
+
+# GitHub Actions Secrets
+.github/workflows/*secrets*
+.github/workflows/*credentials*
+
+# Jenkins
+jenkins.properties
+build.properties
+
+# CircleCI
+.circleci/config.local.yml
+
+# =================================================================
+# APPLICATION SPECIFIC
+# =================================================================
+
+# FastAPI
+.pytest_cache/
+*.coverage
+coverage.xml
+
+# Milvus Data
+milvus_data/
+milvus/
+*.milvus
+
+# Vector Embeddings (large files)
+embeddings/
+*.npy
+*.pkl
+*.pickle
+vectors/
+
+# Model Files (large and potentially sensitive)
+models/
+*.model
+*.bin
+*.pt
+*.pth
+
+# =================================================================
+# BACKUP & RECOVERY FILES
+# =================================================================
+
+# Backup Files
+*.bak
+*.backup
+*.old
+*.orig
+*.tmp
+*~
+*.swp
+*.swo
+
+# Recovery Files
+*.recovery
+*-recovery*
+restore_*
+
+# =================================================================
+# CONFIGURATION FILES
+# =================================================================
+
+# Local Configuration
+config.local.*
+local.config.*
+dev.config.*
+*local*config*
+
+# Production Configuration
+prod.config.*
+production.config.*
+*prod*config*
+
+# =================================================================
+# TESTING DATA
+# =================================================================
+
+# Test Data (may contain real data samples)
+test_data/
+test-data/
+sample_data/
+fixtures/
+mock_data/
+
+# Test Results
+test-results/
+test_reports/
+coverage_reports/
+
+# =================================================================
+# MONITORING & OBSERVABILITY
+# =================================================================
+
+# Monitoring Configuration
+monitoring/
+grafana/
+prometheus/
+alertmanager/
+
+# Application Performance Monitoring
+newrelic.ini
+datadog.yaml
+
+# =================================================================
+# SECURITY SCANNING RESULTS
+# =================================================================
+
+# Vulnerability Scan Results
+scan_results/
+security_reports/
+vulnerability_reports/
+*.sarif
+
+# Dependency Check Results
+dependency-check-report.*
+safety-report.*
+
+# =================================================================
+# IDE & EDITOR FILES
+# =================================================================
+
+# VSCode
+.vscode/
+*.code-workspace
+
+# Sublime Text
+*.sublime-workspace
+*.sublime-project
+
+# Vim
+*.swp
+*.swo
+*~
+
+# Emacs
+*~
+\#*\#
+/.emacs.desktop
+/.emacs.desktop.lock
+*.elc
+
+# =================================================================
+# OPERATING SYSTEM FILES
+# =================================================================
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+._*
+
+# Linux
+.fuse_hidden*
+.directory
+.Trash-*
+
+# =================================================================
+# CUSTOM RULES FOR THIS PROJECT
+# =================================================================
+
+# 10-K Risk Radar Specific
+risk-radar-key.pem
+risk-radar-*.pem
+*.key.pem
+response.json
+demo_results/
+risk_data/
+sec_filings/
+processed_filings/
+
+# Project Documentation with Sensitive Info
+INTERNAL_NOTES.md
+SECURITY_NOTES.md
+DEPLOYMENT_SECRETS.md
+
+# End of .gitignore
