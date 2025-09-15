@@ -115,7 +115,7 @@ def get_company_filings(cik, start_date, end_date):
     filtered_filings = []
     if 'filingDate' in filings and 'form' in filings:
         for i, filing_date in enumerate(filings['filingDate']):
-            if filings['form'][i] == '10-K':
+            if filings['form'][i] == '10-K' or filings['form'][i] == '10-Q':
                 filing_date_obj = datetime.strptime(filing_date, '%Y-%m-%d')
                 if start_date <= filing_date_obj <= end_date:
                     filtered_filings.append({

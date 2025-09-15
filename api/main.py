@@ -110,6 +110,13 @@ def initialize_openai():
 # Initialize OpenAI on startup
 initialize_openai()
 
+# Initialize Agentic RAG
+try:
+    from agentic_rag import integrate_agentic_rag
+    integrate_agentic_rag(app, openai.api_key)
+except ImportError:
+    logger.warning("Agentic RAG not available - using standard RAG only")
+
 @app.on_event("startup")
 async def startup_event():
     """Initialize connections on startup"""

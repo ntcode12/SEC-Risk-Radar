@@ -4,420 +4,137 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>10-K Risk Radar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#667eea',
+                        secondary: '#764ba2',
+                    }
+                }
+            }
+        }
+    </script>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            padding: 20px;
-        }
-
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            background: white;
-            border-radius: 15px;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
-            overflow: hidden;
-        }
-
-        .header {
-            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
-            color: white;
-            padding: 30px;
-            text-align: center;
-        }
-
-        .header h1 {
-            font-size: 2.5em;
-            margin-bottom: 10px;
-        }
-
-        .header p {
-            font-size: 1.2em;
-            opacity: 0.9;
-        }
-
-        .main-content {
-            padding: 40px;
-        }
-
-        .query-section {
-            margin-bottom: 40px;
-        }
-
-        .query-form {
-            display: flex;
-            gap: 15px;
-            margin-bottom: 20px;
-        }
-
-        .query-input {
-            flex: 1;
-            padding: 15px;
-            border: 2px solid #e1e8ed;
-            border-radius: 10px;
-            font-size: 16px;
-            transition: border-color 0.3s;
-        }
-
-        .query-input:focus {
-            outline: none;
-            border-color: #667eea;
-        }
-
-        .query-button {
-            padding: 15px 30px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
-            border-radius: 10px;
-            font-size: 16px;
-            cursor: pointer;
-            transition: transform 0.2s;
-        }
-
-        .query-button:hover {
-            transform: translateY(-2px);
-        }
-
-        .query-button:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-            transform: none;
-        }
-
-        .filters {
-            display: flex;
-            gap: 15px;
-            flex-wrap: wrap;
-            margin-bottom: 20px;
-        }
-
-        .filter-group {
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-        }
-
-        .filter-label {
-            font-weight: 600;
-            color: #2c3e50;
-        }
-
-        .filter-select {
-            padding: 8px 12px;
-            border: 1px solid #e1e8ed;
-            border-radius: 5px;
-            font-size: 14px;
-        }
-
-        .demo-queries {
-            margin-bottom: 30px;
-        }
-
-        .demo-queries h3 {
-            margin-bottom: 15px;
-            color: #2c3e50;
-        }
-
-        .demo-buttons {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        .demo-button {
-            padding: 10px 20px;
-            background: #ecf0f1;
-            border: 1px solid #bdc3c7;
-            border-radius: 20px;
-            cursor: pointer;
-            transition: all 0.3s;
-            font-size: 14px;
-        }
-
-        .demo-button:hover {
-            background: #d5dbdb;
-            transform: translateY(-1px);
-        }
-
-        .results-section {
-            margin-top: 30px;
-        }
-
-        .loading {
-            text-align: center;
-            padding: 40px;
-            color: #7f8c8d;
-        }
-
-        .spinner {
-            border: 4px solid #f3f3f3;
-            border-top: 4px solid #667eea;
-            border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            animation: spin 1s linear infinite;
-            margin: 0 auto 20px;
-        }
-
         @keyframes spin {
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
         }
-
-        .result-item {
-            background: #f8f9fa;
-            border: 1px solid #e9ecef;
-            border-radius: 10px;
-            padding: 20px;
-            margin-bottom: 15px;
-            transition: transform 0.2s;
-        }
-
-        .result-item:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
-        }
-
-        .result-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 10px;
-        }
-
-        .company-info {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .company-name {
-            font-weight: 600;
-            color: #2c3e50;
-        }
-
-        .company-ticker {
-            background: #667eea;
-            color: white;
-            padding: 4px 8px;
-            border-radius: 15px;
-            font-size: 12px;
-            font-weight: 600;
-        }
-
-        .filing-date {
-            color: #7f8c8d;
-            font-size: 14px;
-        }
-
-        .similarity-score {
-            background: #27ae60;
-            color: white;
-            padding: 4px 8px;
-            border-radius: 15px;
-            font-size: 12px;
-            font-weight: 600;
-        }
-
-        .risk-topics {
-            display: flex;
-            gap: 5px;
-            margin-bottom: 10px;
-            flex-wrap: wrap;
-        }
-
-        .risk-topic {
-            background: #e74c3c;
-            color: white;
-            padding: 2px 8px;
-            border-radius: 10px;
-            font-size: 11px;
-        }
-
-        .chunk-text {
-            color: #2c3e50;
-            line-height: 1.6;
-            margin-bottom: 10px;
-        }
-
-        .filing-link {
-            color: #667eea;
-            text-decoration: none;
-            font-size: 14px;
-        }
-
-        .filing-link:hover {
-            text-decoration: underline;
-        }
-
-        .generated-answer {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 20px;
-            border-radius: 10px;
-            margin-bottom: 20px;
-        }
-
-        .stats {
-            display: flex;
-            gap: 20px;
-            margin-bottom: 20px;
-            flex-wrap: wrap;
-        }
-
-        .stat-item {
-            background: #f8f9fa;
-            padding: 15px;
-            border-radius: 8px;
-            text-align: center;
-            flex: 1;
-            min-width: 120px;
-        }
-
-        .stat-value {
-            font-size: 1.5em;
-            font-weight: 600;
-            color: #667eea;
-        }
-
-        .stat-label {
-            font-size: 0.9em;
-            color: #7f8c8d;
-            margin-top: 5px;
-        }
-
-        .error {
-            background: #e74c3c;
-            color: white;
-            padding: 15px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-        }
-
-        @media (max-width: 768px) {
-            .query-form {
-                flex-direction: column;
-            }
-            
-            .filters {
-                flex-direction: column;
-            }
-            
-            .demo-buttons {
-                flex-direction: column;
-            }
-            
-            .stats {
-                flex-direction: column;
-            }
+        .spinner {
+            animation: spin 1s linear infinite;
         }
     </style>
 </head>
-<body>
-    <div class="container">
-        <div class="header">
-            <h1>🔍 10-K Risk Radar</h1>
-            <p>AI-powered analysis of SEC 10-K risk factors</p>
+<body class="bg-gradient-to-br from-primary to-secondary min-h-screen">
+    <div class="container mx-auto px-4 py-6 max-w-7xl">
+        <!-- Header -->
+        <div class="bg-gradient-to-r from-slate-800 to-slate-700 text-white rounded-2xl p-8 mb-8 text-center shadow-2xl">
+            <h1 class="text-4xl font-bold mb-3">🔍 10-K Risk Radar</h1>
+            <p class="text-xl opacity-90">AI-powered analysis of SEC 10-K risk factors</p>
         </div>
 
-        <div class="main-content">
-            <div class="query-section">
-                <h2>Query Risk Factors</h2>
-                <p>Ask questions about emerging risks in SEC filings</p>
-                
-                <div class="demo-queries">
-                    <h3>Try these example queries:</h3>
-                    <div class="demo-buttons">
-                        <button class="demo-button" onclick="setQuery('What cybersecurity risks do you see in the latest 10-Ks?')">
-                            🛡️ Cybersecurity Risks
-                        </button>
-                        <button class="demo-button" onclick="setQuery('Supply chain disruption risks in the latest 10-Ks')">
-                            📦 Supply Chain Risks
-                        </button>
-                        <button class="demo-button" onclick="setQuery('Regulatory compliance challenges in the latest 10-Ks')">
-                            ⚖️ Regulatory Risks
-                        </button>
-                        <button class="demo-button" onclick="setQuery('Operational risks in the latest 10-Ks')">
-                            🏥 Operational Risks
-                        </button>
-                            <button class="demo-button" onclick="setQuery('Technology disruption threats in the latest 10-Ks')">
-                            💻 Technology Risks
-                        </button>
-                        <button class="demo-button" onclick="setQuery('Financial market volatility impacts in the latest 10-Ks')">
-                            💰 Financial Risks
-                        </button>
-                    </div>
+        <!-- Query Section -->
+        <div class="bg-white rounded-2xl shadow-xl p-8 mb-8">
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-gray-800 mb-2">Query Risk Factors</h2>
+                <p class="text-gray-600">Ask questions about emerging risks in SEC filings</p>
+            </div>
+            
+            <!-- Demo Queries -->
+            <div class="mb-8">
+                <h3 class="text-lg font-semibold text-gray-700 mb-4">Try these example queries:</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <button class="p-3 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-lg text-left transition-all duration-200 hover:shadow-md" onclick="setQuery('What cybersecurity risks do you see in the latest 10-Ks?')">
+                        <span class="text-lg mr-2">🛡️</span> Cybersecurity Risks
+                    </button>
+                    <button class="p-3 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-lg text-left transition-all duration-200 hover:shadow-md" onclick="setQuery('Supply chain disruption risks in the latest 10-Ks')">
+                        <span class="text-lg mr-2">📦</span> Supply Chain Risks
+                    </button>
+                    <button class="p-3 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-lg text-left transition-all duration-200 hover:shadow-md" onclick="setQuery('Regulatory compliance challenges in the latest 10-Ks')">
+                        <span class="text-lg mr-2">⚖️</span> Regulatory Risks
+                    </button>
+                    <button class="p-3 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-lg text-left transition-all duration-200 hover:shadow-md" onclick="setQuery('Operational risks in the latest 10-Ks')">
+                        <span class="text-lg mr-2">🏥</span> Operational Risks
+                    </button>
+                    <button class="p-3 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-lg text-left transition-all duration-200 hover:shadow-md" onclick="setQuery('Technology disruption threats in the latest 10-Ks')">
+                        <span class="text-lg mr-2">💻</span> Technology Risks
+                    </button>
+                    <button class="p-3 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-lg text-left transition-all duration-200 hover:shadow-md" onclick="setQuery('Financial market volatility impacts in the latest 10-Ks')">
+                        <span class="text-lg mr-2">💰</span> Financial Risks
+                    </button>
                 </div>
+            </div>
 
-                <form class="query-form" id="queryForm">
+            <!-- Search Form -->
+            <form class="mb-6" id="queryForm">
+                <div class="flex gap-4">
                     <input 
                         type="text" 
-                        class="query-input" 
+                        class="flex-1 px-4 py-3 border-2 border-gray-200 rounded-lg text-lg focus:border-primary focus:outline-none transition-colors" 
                         id="queryInput" 
                         placeholder="Enter your query about SEC risk factors..."
                         required
                     >
-                    <button type="submit" class="query-button" id="queryButton">
+                    <button type="submit" class="px-8 py-3 bg-gradient-to-r from-primary to-secondary text-white rounded-lg font-semibold hover:shadow-lg transition-all duration-200 hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none" id="queryButton">
                         🔍 Search
                     </button>
-                </form>
+                </div>
+            </form>
 
-                <div class="filters">
-                    <div class="filter-group">
-                        <label class="filter-label">Company</label>
-                        <select class="filter-select" id="companyFilter">
-                            <option value="">All Companies</option>
-                        </select>
-                    </div>
-                    <div class="filter-group">
-                        <label class="filter-label">Risk Topic</label>
-                        <select class="filter-select" id="topicFilter">
-                            <option value="">All Topics</option>
-                        </select>
-                    </div>
-                    <div class="filter-group">
-                        <label class="filter-label">Max Results</label>
-                        <select class="filter-select" id="maxResults">
-                            <option value="5">5</option>
-                            <option value="10" selected>10</option>
-                            <option value="20">20</option>
-                        </select>
-                    </div>
+            <!-- Filters -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Company</label>
+                    <select class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-primary focus:outline-none" id="companyFilter">
+                        <option value="">All Companies</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Risk Topic</label>
+                    <select class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-primary focus:outline-none" id="topicFilter">
+                        <option value="">All Topics</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Max Results</label>
+                    <select class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-primary focus:outline-none" id="maxResults">
+                        <option value="5">5</option>
+                        <option value="10" selected>10</option>
+                        <option value="20">20</option>
+                    </select>
                 </div>
             </div>
+        </div>
 
-            <div class="results-section" id="resultsSection" style="display: none;">
-                <div class="stats" id="stats">
-                    <!-- Stats will be populated here -->
-                </div>
-                
-                <div class="generated-answer" id="generatedAnswer" style="display: none;">
-                    <!-- Generated answer will be populated here -->
-                </div>
-                
-                <div id="resultsList">
-                    <!-- Results will be populated here -->
-                </div>
+        <!-- Loading State -->
+        <div class="hidden bg-white rounded-2xl shadow-xl p-12 text-center" id="loading">
+            <div class="w-12 h-12 border-4 border-gray-200 border-t-primary rounded-full spinner mx-auto mb-4"></div>
+            <p class="text-gray-600 text-lg">Analyzing SEC filings...</p>
+        </div>
+
+        <!-- Results Section -->
+        <div class="hidden" id="resultsSection">
+            <!-- Stats -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8" id="stats">
+                <!-- Stats will be populated here -->
             </div>
-
-            <div class="loading" id="loading" style="display: none;">
-                <div class="spinner"></div>
-                <p>Analyzing SEC filings...</p>
+            
+            <!-- AI Analysis -->
+            <div class="hidden mb-8" id="generatedAnswer">
+                <!-- Generated answer will be populated here -->
+            </div>
+            
+            <!-- Results List -->
+            <div id="resultsList">
+                <!-- Results will be populated here -->
             </div>
         </div>
     </div>
 
     <script>
-        const API_BASE_URL = 'http://34.229.126.250:8000';
+        const API_BASE_URL = 'http://localhost:8000';
         
         // Initialize the application
         document.addEventListener('DOMContentLoaded', function() {
@@ -515,25 +232,198 @@
         }
 
         function showLoading() {
-            document.getElementById('loading').style.display = 'block';
-            document.getElementById('resultsSection').style.display = 'none';
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('resultsSection').classList.add('hidden');
             document.getElementById('queryButton').disabled = true;
         }
 
         function hideLoading() {
-            document.getElementById('loading').style.display = 'none';
+            document.getElementById('loading').classList.add('hidden');
             document.getElementById('queryButton').disabled = false;
         }
 
         function showError(message) {
             const resultsSection = document.getElementById('resultsSection');
-            resultsSection.style.display = 'block';
+            resultsSection.classList.remove('hidden');
             
             resultsSection.innerHTML = `
-                <div class="error">
+                <div class="bg-red-500 text-white p-6 rounded-xl shadow-lg">
                     <strong>Error:</strong> ${message}
                 </div>
             `;
+        }
+
+        function formatText(text) {
+            // Convert markdown-style formatting to HTML
+            return text
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')  // **bold** to <strong>
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')              // *italic* to <em>
+                .replace(/`(.*?)`/g, '<code>$1</code>')           // `code` to <code>
+                .replace(/\n\n/g, '</p><p>')                      // Double newlines to paragraphs
+                .replace(/\n/g, '<br>')                           // Single newlines to breaks
+                .replace(/- (.*?)(?=\n|$)/g, '• $1');            // Convert - to bullet points
+        }
+
+        function truncateAtSentence(text, maxLength = 400) {
+            if (!text || text.length <= maxLength) return text;
+            
+            // Find all sentence endings in the text
+            const sentencePattern = /[.!?]+\s+/g;
+            let lastGoodEnd = -1;
+            let match;
+            
+            while ((match = sentencePattern.exec(text)) !== null) {
+                const endPosition = match.index + match[0].length - 1; // Don't include the space
+                if (endPosition <= maxLength) {
+                    lastGoodEnd = endPosition;
+                } else {
+                    break;
+                }
+            }
+            
+            if (lastGoodEnd > 0) {
+                // Return text up to the last complete sentence
+                return text.substring(0, lastGoodEnd + 1);
+            }
+            
+            // If no sentence boundary found, return original text (don't truncate)
+            return text;
+        }
+
+        function summarizeRisks(riskTexts, companies) {
+            if (!riskTexts || riskTexts.length === 0) return '';
+            
+            const uniqueCompanies = [...new Set(companies)];
+            
+            if (uniqueCompanies.length === 1) {
+                // Single company - analyze all their risks together
+                const allText = riskTexts.join(' ').toLowerCase();
+                return generateCompanySummary(uniqueCompanies[0], allText);
+            } else {
+                // Multiple companies - create separate sentences for each
+                const companySummaries = [];
+                
+                // Group risk texts by company
+                const companyRisks = {};
+                for (let i = 0; i < companies.length; i++) {
+                    const company = companies[i];
+                    if (!companyRisks[company]) {
+                        companyRisks[company] = [];
+                    }
+                    companyRisks[company].push(riskTexts[i]);
+                }
+                
+                // Generate summary for each company
+                for (const company of uniqueCompanies) {
+                    const companyText = companyRisks[company].join(' ').toLowerCase();
+                    const summary = generateCompanySummary(company, companyText);
+                    if (summary) {
+                        companySummaries.push(summary);
+                    }
+                }
+                
+                return companySummaries.join(' ');
+            }
+        }
+        
+        function generateCompanySummary(company, text) {
+            if (!text) return '';
+            
+            const lowerText = text.toLowerCase();
+            const riskAnalysis = [];
+            
+            // Analyze cybersecurity risks
+            if (lowerText.includes('cyber') || lowerText.includes('security') || lowerText.includes('breach')) {
+                if (lowerText.includes('data') && lowerText.includes('breach')) {
+                    riskAnalysis.push('is vulnerable to data breaches that could expose customer information');
+                } else if (lowerText.includes('attack') || lowerText.includes('threat')) {
+                    riskAnalysis.push('faces increasing cyber threats that could disrupt operations');
+                } else {
+                    riskAnalysis.push('has significant cybersecurity exposure requiring ongoing investment');
+                }
+            }
+            
+            // Analyze regulatory risks
+            if (lowerText.includes('regulat') || lowerText.includes('compliance') || lowerText.includes('government')) {
+                if (lowerText.includes('cost') || lowerText.includes('expense')) {
+                    riskAnalysis.push('expects higher compliance costs from evolving regulations');
+                } else if (lowerText.includes('change') || lowerText.includes('new')) {
+                    riskAnalysis.push('must adapt to changing regulatory requirements');
+                } else {
+                    riskAnalysis.push('operates in a heavily regulated environment with compliance challenges');
+                }
+            }
+            
+            // Analyze operational risks
+            if (lowerText.includes('operational') || lowerText.includes('business') || lowerText.includes('process')) {
+                if (lowerText.includes('disruption') || lowerText.includes('interrupt')) {
+                    riskAnalysis.push('is susceptible to operational disruptions that could affect service delivery');
+                } else if (lowerText.includes('efficiency') || lowerText.includes('performance')) {
+                    riskAnalysis.push('faces operational efficiency challenges that may impact profitability');
+                } else {
+                    riskAnalysis.push('has complex operational risks that require careful management');
+                }
+            }
+            
+            // Analyze financial risks
+            if (lowerText.includes('financial') || lowerText.includes('market') || lowerText.includes('economic')) {
+                if (lowerText.includes('volatility') || lowerText.includes('fluctuat')) {
+                    riskAnalysis.push('is exposed to market volatility affecting financial performance');
+                } else if (lowerText.includes('cost') || lowerText.includes('pressure')) {
+                    riskAnalysis.push('faces financial pressures that could squeeze margins');
+                } else {
+                    riskAnalysis.push('has financial risks tied to broader economic conditions');
+                }
+            }
+            
+            // Analyze supply chain risks
+            if (lowerText.includes('supply') || lowerText.includes('chain') || lowerText.includes('supplier')) {
+                if (lowerText.includes('disruption') || lowerText.includes('shortage')) {
+                    riskAnalysis.push('depends on supply chains that could face critical disruptions');
+                } else if (lowerText.includes('cost') || lowerText.includes('price')) {
+                    riskAnalysis.push('is vulnerable to supply cost increases from chain instability');
+                } else {
+                    riskAnalysis.push('has supply chain dependencies that create operational vulnerabilities');
+                }
+            }
+            
+            // Analyze technology risks
+            if (lowerText.includes('technology') || lowerText.includes('digital') || lowerText.includes('innovation')) {
+                if (lowerText.includes('obsolete') || lowerText.includes('outdated')) {
+                    riskAnalysis.push('risks technology obsolescence without continuous innovation investment');
+                } else if (lowerText.includes('competitive') || lowerText.includes('advantage')) {
+                    riskAnalysis.push('must keep pace with rapid technological changes to stay competitive');
+                } else {
+                    riskAnalysis.push('faces technology-related risks requiring strategic adaptation');
+                }
+            }
+            
+            // Analyze competitive risks
+            if (lowerText.includes('competitive') || lowerText.includes('competitor') || lowerText.includes('market share')) {
+                riskAnalysis.push('operates in a competitive environment that could pressure market position');
+            }
+            
+            // Analyze reputation risks
+            if (lowerText.includes('reputation') || lowerText.includes('brand') || lowerText.includes('public')) {
+                riskAnalysis.push('faces reputational risks that could damage brand value and customer trust');
+            }
+            
+            if (riskAnalysis.length === 0) return '';
+            
+            // Build explanatory summary
+            let summary = `**${company}** `;
+            
+            if (riskAnalysis.length === 1) {
+                summary += riskAnalysis[0];
+            } else if (riskAnalysis.length === 2) {
+                summary += `${riskAnalysis[0]} and ${riskAnalysis[1]}`;
+            } else {
+                summary += `${riskAnalysis[0]}, ${riskAnalysis[1]}, and faces additional risks around ${riskAnalysis.slice(2).join(', ')}`;
+            }
+            
+            summary += '.';
+            
+            return summary;
         }
 
         function displayResults(data) {
@@ -542,60 +432,105 @@
             const generatedAnswerDiv = document.getElementById('generatedAnswer');
             const resultsListDiv = document.getElementById('resultsList');
             
-            resultsSection.style.display = 'block';
+            resultsSection.classList.remove('hidden');
             
             // Display stats
             statsDiv.innerHTML = `
-                <div class="stat-item">
-                    <div class="stat-value">${data.total_results}</div>
-                    <div class="stat-label">Results Found</div>
+                <div class="bg-white rounded-xl shadow-lg p-6 text-center">
+                    <div class="text-3xl font-bold text-primary mb-2">${data.total_results}</div>
+                    <div class="text-gray-600">Results Found</div>
                 </div>
-                <div class="stat-item">
-                    <div class="stat-value">${data.processing_time.toFixed(2)}s</div>
-                    <div class="stat-label">Processing Time</div>
+                <div class="bg-white rounded-xl shadow-lg p-6 text-center">
+                    <div class="text-3xl font-bold text-primary mb-2">${data.processing_time.toFixed(2)}s</div>
+                    <div class="text-gray-600">Processing Time</div>
                 </div>
             `;
             
             // Display generated answer if available
-            if (data.generated_answer) {
-                generatedAnswerDiv.style.display = 'block';
+            if (data.generated_answer || (data.results && data.results.length > 0)) {
+                generatedAnswerDiv.classList.remove('hidden');
+                
+                // Extract company names and risk texts from results
+                const companies = data.results ? data.results.map(r => r.company_name) : [];
+                const riskTexts = data.results ? data.results.map(r => r.chunk_text) : [];
+                const uniqueCompanies = [...new Set(companies)];
+                
+                // Generate AI summary of the risks
+                const aiSummary = summarizeRisks(riskTexts, uniqueCompanies);
+                const formattedAnswer = formatText(aiSummary);
+                
+                // Calculate adaptive padding based on content length
+                const contentLength = aiSummary.length;
+                const paddingClass = contentLength < 100 ? 'p-6' : contentLength < 200 ? 'p-8' : 'p-10';
+                
                 generatedAnswerDiv.innerHTML = `
-                    <h3>🤖 AI Analysis</h3>
-                    <p>${data.generated_answer}</p>
+                    <div class="bg-gradient-to-r from-primary to-secondary text-white rounded-2xl shadow-xl ${paddingClass} min-h-fit">
+                        <div class="flex items-center mb-4">
+                            <div class="text-2xl mr-3">🤖</div>
+                            <h3 class="text-xl font-bold">AI Summary</h3>
+                        </div>
+                        <div class="text-base leading-relaxed">${formattedAnswer}</div>
+                    </div>
                 `;
             } else {
-                generatedAnswerDiv.style.display = 'none';
+                generatedAnswerDiv.classList.add('hidden');
             }
             
             // Display results
             resultsListDiv.innerHTML = '';
             
             if (data.results && data.results.length > 0) {
-                data.results.forEach(result => {
+                // Add section header
+                const headerDiv = document.createElement('div');
+                headerDiv.className = 'mb-6';
+                headerDiv.innerHTML = `
+                    <h3 class="text-2xl font-bold text-gray-800 mb-2">📊 Detailed Risk Factor Analysis</h3>
+                    <p class="text-gray-600">Source documents from SEC 10-K filings</p>
+                `;
+                resultsListDiv.appendChild(headerDiv);
+                
+                data.results.forEach((result, index) => {
                     const resultItem = document.createElement('div');
-                    resultItem.className = 'result-item';
+                    resultItem.className = 'bg-white rounded-xl shadow-lg p-6 mb-6 hover:shadow-xl transition-all duration-200 hover:-translate-y-1';
                     
                     const riskTopicsHtml = result.risk_topics.map(topic => 
-                        `<span class="risk-topic">${topic.replace('_', ' ')}</span>`
+                        `<span class="inline-block px-3 py-1 bg-red-100 text-red-800 text-xs font-semibold rounded-full mr-2 mb-2">${topic.replace('_', ' ')}</span>`
                     ).join('');
                     
                     resultItem.innerHTML = `
-                        <div class="result-header">
-                            <div class="company-info">
-                                <span class="company-name">${result.company_name}</span>
-                                <span class="company-ticker">${result.company_ticker}</span>
-                                <span class="filing-date">${result.filing_date}</span>
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 bg-gradient-to-r from-primary to-secondary text-white rounded-full flex items-center justify-center text-sm font-bold">
+                                    ${index + 1}
+                                </div>
+                                <div>
+                                    <h4 class="text-xl font-bold text-gray-800">${result.company_name}</h4>
+                                    <div class="flex items-center gap-2 mt-1">
+                                        <span class="px-3 py-1 bg-primary text-white text-sm font-semibold rounded-full">${result.company_ticker}</span>
+                                        <span class="text-gray-500 text-sm">${result.filing_date}</span>
+                                    </div>
+                                </div>
                             </div>
-                            <span class="similarity-score">${(result.similarity_score * 100).toFixed(1)}%</span>
+                            <div class="text-right">
+                                <div class="px-3 py-1 bg-green-100 text-green-800 text-sm font-semibold rounded-full">
+                                    ${(result.similarity_score * 100).toFixed(1)}% Match
+                                </div>
+                            </div>
                         </div>
-                        <div class="risk-topics">
+                        
+                        <div class="mb-4">
                             ${riskTopicsHtml}
                         </div>
-                        <div class="chunk-text">
-                            ${result.chunk_text.substring(0, 300)}${result.chunk_text.length > 300 ? '...' : ''}
+                        
+                        <div class="text-gray-700 leading-relaxed mb-4 bg-gray-50 p-4 rounded-lg border-l-4 border-primary">
+                            "${result.chunk_text}"
                         </div>
-                        <a href="${result.filing_url}" target="_blank" class="filing-link">
-                            View Full Filing →
+                        
+                        <a href="${result.filing_url}" target="_blank" class="inline-flex items-center text-primary hover:text-secondary font-semibold transition-colors">
+                            <span>View Full SEC Filing</span>
+                            <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                            </svg>
                         </a>
                     `;
                     
@@ -603,8 +538,10 @@
                 });
             } else {
                 resultsListDiv.innerHTML = `
-                    <div class="result-item">
-                        <p>No results found for your query. Try adjusting your search terms or filters.</p>
+                    <div class="bg-white rounded-xl shadow-lg p-8 text-center">
+                        <div class="text-6xl mb-4">🔍</div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-2">No Results Found</h3>
+                        <p class="text-gray-600">Try adjusting your search terms or filters to find relevant risk factors.</p>
                     </div>
                 `;
             }

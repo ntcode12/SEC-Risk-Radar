@@ -1,0 +1,150 @@
+name: 'Code Quality'
+
+on:
+  push:
+    branches: [ "main", "develop" ]
+  pull_request:
+    branches: [ "main" ]
+
+env:
+  PYTHON_VERSION: 3.11
+
+jobs:
+  lint-and-format:
+    name: 'Lint and Format Check'
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install black isort flake8 mypy pylint
+
+    - name: Check code formatting with Black
+      run: |
+        black --check --diff api/ scripts/ tests/
+
+    - name: Check imports with isort
+      run: |
+        isort --check-only --diff api/ scripts/ tests/
+
+    - name: Lint with flake8
+      run: |
+        flake8 api/ scripts/ tests/ --max-line-length=88 --extend-ignore=E203,W503
+
+    - name: Type check with mypy
+      run: |
+        mypy api/ --ignore-missing-imports
+
+    - name: Lint with pylint
+      run: |
+        pylint api/ --disable=C0114,C0115,C0116
+      continue-on-error: true
+
+  test-coverage:
+    name: 'Test Coverage'
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:14
+        env:
+          POSTGRES_PASSWORD: test_password
+          POSTGRES_USER: test_user
+          POSTGRES_DB: test_db
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install pytest pytest-cov pytest-asyncio httpx coverage
+
+    - name: Run tests with coverage
+      env:
+        DATABASE_URL: postgresql://test_user:test_password@localhost:5432/test_db
+        DB_PASSWORD: test_password
+        OPENAI_API_KEY: test_key
+        SEC_API_KEY: test_key
+      run: |
+        coverage run -m pytest tests/ -v
+        coverage report -m
+        coverage xml
+
+    - name: Generate coverage badge
+      uses: tj-actions/coverage-comment-py@v2
+      with:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Upload coverage to Codecov
+      uses: codecov/codecov-action@v3
+      with:
+        file: ./coverage.xml
+        flags: unittests
+        name: codecov-umbrella
+
+  documentation:
+    name: 'Documentation Check'
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+
+    - name: Install dependencies
+      run: |
+        pip install -r requirements.txt
+        pip install pydocstyle
+
+    - name: Check docstrings
+      run: |
+        pydocstyle api/ --convention=google
+      continue-on-error: true
+
+    - name: Generate API docs
+      run: |
+        cd api
+        python -c "
+        import uvicorn
+        from main import app
+        import json
+        
+        # Generate OpenAPI spec
+        spec = app.openapi()
+        with open('../api-spec.json', 'w') as f:
+            json.dump(spec, f, indent=2)
+        "
+
+    - name: Upload API documentation
+      uses: actions/upload-artifact@v3
+      with:
+        name: api-documentation
+        path: api-spec.json
