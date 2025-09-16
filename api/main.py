@@ -38,6 +38,7 @@ class QueryRequest(BaseModel):
     date_filter: Optional[str] = None
     risk_topic_filter: Optional[List[str]] = None
     max_results: Optional[int] = 10
+    use_agentic: Optional[bool] = False
 
 class RiskFactor(BaseModel):
     company_name: str
@@ -113,9 +114,13 @@ initialize_openai()
 # Initialize Agentic RAG
 try:
     from agentic_rag import integrate_agentic_rag
-    integrate_agentic_rag(app, openai.api_key)
-except ImportError:
-    logger.warning("Agentic RAG not available - using standard RAG only")
+    # Get the OpenAI API key from SSM (will be set after initialize_openai)
+    environment = os.environ.get('ENVIRONMENT', 'dev')
+    openai_key = get_ssm_parameter(f'/risk-radar/{environment}/openai-api-key')
+    integrate_agentic_rag(app, openai_key)
+    logger.info("Agentic RAG integrated successfully")
+except Exception as e:
+    logger.warning(f"Agentic RAG integration failed: {e} - using standard RAG only")
 
 @app.on_event("startup")
 async def startup_event():
@@ -165,10 +170,56 @@ async def health_check():
 async def query_risk_factors(request: QueryRequest):
     """
     Query risk factors using RAG (Retrieval-Augmented Generation)
+    Supports both traditional and agentic RAG modes
     """
     start_time = datetime.now()
     
     try:
+        # Check if agentic RAG is requested and available
+        if request.use_agentic:
+            try:
+                from agentic_rag import AgenticRAGService
+                # Try to use agentic RAG
+                environment = os.environ.get('ENVIRONMENT', 'dev')
+                openai_key = get_ssm_parameter(f'/risk-radar/{environment}/openai-api-key')
+                agentic_service = AgenticRAGService(openai_key)
+                
+                # Convert to agentic request format
+                from agentic_rag.api_integration import AgenticQueryRequest
+                agentic_request = AgenticQueryRequest(
+                    query=request.query,
+                    conversation_id=f"query_{datetime.now().isoformat()}",
+                    enable_reflection=True,
+                    max_iterations=2
+                )
+                
+                agentic_response = await agentic_service.process_agentic_query(agentic_request)
+                
+                # Also get traditional results for detailed view
+                query_embedding = generate_embedding(request.query)
+                search_results = search_milvus(
+                    query_embedding, 
+                    request.max_results or 10,
+                    request.company_filter,
+                    request.date_filter,
+                    request.risk_topic_filter
+                )
+                enriched_results = enrich_results(search_results)
+                
+                # Convert agentic response to standard format with enhanced results
+                return QueryResponse(
+                    query=request.query,
+                    results=enriched_results,  # Include traditional results for detail view
+                    total_results=len(enriched_results),
+                    processing_time=agentic_response.processing_time,
+                    generated_answer=agentic_response.answer
+                )
+                
+            except Exception as e:
+                logger.warning(f"Agentic RAG failed, falling back to traditional: {e}")
+                # Fall through to traditional RAG
+        
+        # Traditional RAG processing
         # Generate embedding for the query
         query_embedding = generate_embedding(request.query)
         
