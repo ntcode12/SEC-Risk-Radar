@@ -22,7 +22,7 @@ This guide will walk you through deploying the complete 10-K Risk Radar system, 
 
 ## Quick Start (4-Day Sprint)
 
-### Day 1: Infrastructure Setup
+### 1: Infrastructure Setup
 
 1. **Clone and Setup**
    ```bash
@@ -57,7 +57,7 @@ This guide will walk you through deploying the complete 10-K Risk Radar system, 
    make status
    ```
 
-### Day 2: Data Ingestion Setup
+### 2: Data Ingestion Setup
 
 1. **Configure SEC API Access**
    ```bash
@@ -75,7 +75,7 @@ This guide will walk you through deploying the complete 10-K Risk Radar system, 
    aws s3 ls s3://10k-risk-radar-dev/raw/ --recursive
    ```
 
-### Day 3: ETL and Testing
+### 3: ETL and Testing
 
 1. **Run ETL Processing**
    ```bash
@@ -92,7 +92,7 @@ This guide will walk you through deploying the complete 10-K Risk Radar system, 
    aws s3 ls s3://10k-risk-radar-dev/curated/ --recursive
    ```
 
-### Day 4: RAG and API
+### 4: RAG and API
 
 1. **Generate Embeddings**
    ```bash

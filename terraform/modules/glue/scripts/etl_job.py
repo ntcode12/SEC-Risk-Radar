@@ -146,7 +146,7 @@ curated_df = parsed_df.select(
 
 # Add partition columns
 curated_df = curated_df.withColumn("year", year(to_date(col("filing_date"), "yyyy-MM-dd")))
-cursed_df = curated_df.withColumn("month", month(to_date(col("filing_date"), "yyyy-MM-dd")))
+curated_df = curated_df.withColumn("month", month(to_date(col("filing_date"), "yyyy-MM-dd")))
 
 # Write to S3 in Parquet format
 curated_df.write \

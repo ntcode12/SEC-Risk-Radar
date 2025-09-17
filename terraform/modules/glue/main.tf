@@ -111,6 +111,48 @@ resource "aws_glue_job" "etl_job" {
   }
 }
 
+# Glue Python Shell job for boilerplate n-grams
+resource "aws_glue_job" "boilerplate_job" {
+  name     = "risk-radar-boilerplate-${var.environment}"
+  role_arn = aws_iam_role.glue_role.arn
+
+  command {
+    name            = "glueetl"
+    script_location = "s3://${var.s3_bucket_name}/glue/scripts/boilerplate_ngrams.py"
+    python_version  = "3"
+  }
+
+  default_arguments = {
+    "--job-language"                     = "python"
+    "--enable-continuous-cloudwatch-log" = "true"
+    "--enable-metrics"                   = "true"
+    "--TempDir"                          = "s3://${var.s3_bucket_name}/glue/temp/"
+    "--years"                            = "5"
+    "--top-k"                            = "5000"
+  }
+
+  max_retries = 1
+  timeout     = 60
+
+  glue_version = "4.0"
+
+  tags = {
+    Name = "risk-radar-boilerplate-${var.environment}"
+  }
+}
+
+# Daily schedule trigger for boilerplate job
+resource "aws_glue_trigger" "boilerplate_daily" {
+  name     = "risk-radar-boilerplate-daily-${var.environment}"
+  type     = "SCHEDULED"
+  schedule = "cron(0 6 * * ? *)" # 06:00 UTC daily
+  enabled  = true
+
+  actions {
+    job_name = aws_glue_job.boilerplate_job.name
+  }
+}
+
 # Glue Trigger to run ETL job after crawler
 resource "aws_glue_trigger" "etl_trigger" {
   name     = "risk-radar-etl-trigger-${var.environment}"
@@ -136,3 +178,11 @@ resource "aws_s3_object" "etl_script" {
   source = "${path.module}/scripts/etl_job.py"
   etag   = filemd5("${path.module}/scripts/etl_job.py")
 } 
+
+# Upload boilerplate script
+resource "aws_s3_object" "boilerplate_script" {
+  bucket = var.s3_bucket_name
+  key    = "glue/scripts/boilerplate_ngrams.py"
+  source = "${path.module}/scripts/boilerplate_ngrams.py"
+  etag   = filemd5("${path.module}/scripts/boilerplate_ngrams.py")
+}

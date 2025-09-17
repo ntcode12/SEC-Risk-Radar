@@ -4,12 +4,14 @@ from pydantic import BaseModel
 from typing import List, Optional
 import psycopg2
 import openai
+import instructor
 import boto3
 from pymilvus import connections, Collection
 import os
 import logging
 from datetime import datetime, timedelta
 import json
+from collections import defaultdict
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -54,6 +56,7 @@ class QueryResponse(BaseModel):
     total_results: int
     processing_time: float
     generated_answer: Optional[str] = None
+    structured: Optional[dict] = None
 
 # AWS SSM client for parameter retrieval
 ssm_client = boto3.client('ssm', region_name='us-east-1')
@@ -106,6 +109,13 @@ def initialize_openai():
     """Initialize OpenAI client with API key from SSM"""
     environment = os.environ.get('ENVIRONMENT', 'dev')
     openai.api_key = get_ssm_parameter(f'/risk-radar/{environment}/openai-api-key')
+    try:
+        # Wrap OpenAI with Instructor for schema-constrained outputs
+        from openai import OpenAI
+        client = OpenAI(api_key=openai.api_key)
+        instructor.patch(client)
+    except Exception:
+        pass
 
 # Initialize OpenAI on startup
 initialize_openai()
@@ -162,32 +172,44 @@ async def query_risk_factors(request: QueryRequest):
     start_time = datetime.now()
     
     try:
-        # Generate embedding for the query
+        # Dense search (Milvus)
         query_embedding = generate_embedding(request.query)
-        
-        # Search in Milvus
-        search_results = search_milvus(
-            query_embedding, 
+        dense_results = search_milvus(
+            query_embedding,
             request.max_results or 10,
             request.company_filter,
             request.date_filter,
             request.risk_topic_filter
         )
-        
-        # Get additional metadata from PostgreSQL
-        enriched_results = enrich_results(search_results)
-        
+        dense_enriched = enrich_results(dense_results)
+
+        # Sparse search (PostgreSQL BM25-like FTS)
+        sparse_docs = search_bm25_pg(
+            request.query,
+            request.max_results or 10,
+            request.company_filter,
+            request.date_filter,
+            request.risk_topic_filter
+        )
+
+        # Hybrid fuse at document level using filing_url as key
+        fused = hybrid_fuse_documents(dense_enriched, sparse_docs, request.max_results or 10)
+
         # Generate answer using OpenAI
-        generated_answer = generate_answer(request.query, enriched_results)
+        generated_answer = generate_answer(request.query, fused)
+
+        # Structured answer using Instructor + Pydantic schema
+        structured = generate_structured_answer(request.query, fused)
         
         processing_time = (datetime.now() - start_time).total_seconds()
         
         return QueryResponse(
             query=request.query,
-            results=enriched_results,
-            total_results=len(enriched_results),
+            results=fused,
+            total_results=len(fused),
             processing_time=processing_time,
-            generated_answer=generated_answer
+            generated_answer=generated_answer,
+            structured=structured
         )
         
     except Exception as e:
@@ -318,6 +340,81 @@ def search_milvus(query_embedding, limit, company_filter=None, date_filter=None,
         logger.error(f"Milvus search failed: {e}")
         raise
 
+def search_bm25_pg(query_text, limit, company_filter=None, date_filter=None, risk_topic_filter=None):
+    """Sparse retrieval using PostgreSQL full-text search with BM25-like ranking."""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+
+        # Build where clauses
+        where = ["risk_factors_text IS NOT NULL AND risk_factors_text <> ''"]
+        params = []
+
+        if company_filter:
+            where.append("company_name = ANY(%s)")
+            params.append(company_filter)
+        if date_filter:
+            where.append("filing_date >= %s")
+            params.append(date_filter)
+        if risk_topic_filter:
+            where.append("risk_topics && %s::text[]")
+            params.append(risk_topic_filter)
+
+        where_sql = (" WHERE " + " AND ".join(where)) if where else ""
+
+        # Use plainto_tsquery for simplicity; for better recall, use to_tsquery or websearch_to_tsquery
+        sql = f"""
+            SELECT id, company_name, company_cik, filing_date, filing_url, risk_factors_text,
+                   ts_rank_cd(to_tsvector('english', risk_factors_text), plainto_tsquery('english', %s)) AS rank
+            FROM filings
+            {where_sql}
+            ORDER BY rank DESC
+            LIMIT %s
+        """
+        params = [query_text] + params + [limit]
+        cursor.execute(sql, params)
+
+        rows = cursor.fetchall()
+        cursor.close()
+        conn.close()
+
+        # Convert to RiskFactor-like objects for fusion
+        results = []
+        for r in rows:
+            results.append(RiskFactor(
+                company_name=r[1],
+                company_ticker="",  # filled during fusion via enrich if needed
+                filing_date=str(r[3]),
+                chunk_text=r[5],
+                similarity_score=float(r[6]),
+                risk_topics=[],
+                filing_url=r[4]
+            ))
+        return results
+    except Exception as e:
+        logger.error(f"PostgreSQL BM25 search failed: {e}")
+        return []
+
+def hybrid_fuse_documents(dense_results, sparse_results, limit):
+    """Fuse dense and sparse results using Reciprocal Rank Fusion (RRF)."""
+    k = 60.0
+    ranks = defaultdict(lambda: 0.0)
+    doc_by_key = {}
+
+    def add_list(lst, weight):
+        for rank_idx, item in enumerate(lst):
+            key = getattr(item, 'filing_url', None) or getattr(item, 'company_name', '') + str(getattr(item, 'filing_date', ''))
+            if not key:
+                continue
+            doc_by_key[key] = item
+            ranks[key] += weight * (1.0 / (k + rank_idx + 1))
+
+    add_list(dense_results, 1.0)
+    add_list(sparse_results, 1.0)
+
+    ordered_keys = sorted(ranks.keys(), key=lambda x: ranks[x], reverse=True)[:limit]
+    return [doc_by_key[k] for k in ordered_keys]
+
 def enrich_results(search_results):
     """Enrich search results with additional metadata from PostgreSQL"""
     try:
@@ -428,6 +525,60 @@ def generate_answer(query, results):
     except Exception as e:
         logger.error(f"Failed to generate answer: {e}")
         return "Unable to generate answer at this time."
+
+class StructuredCitation(BaseModel):
+    company_name: str
+    company_ticker: str
+    filing_date: str
+    snippet: str
+    filing_url: str
+    similarity_score: float
+
+class StructuredAnswer(BaseModel):
+    question: str
+    answer: str
+    citations: List[StructuredCitation]
+
+def generate_structured_answer(query: str, results: List[RiskFactor]) -> Optional[dict]:
+    try:
+        if not results:
+            return None
+        from openai import OpenAI
+        client = OpenAI(api_key=openai.api_key)
+        instructor.patch(client)
+
+        # Prepare citations
+        citations = []
+        for r in results[:5]:
+            citations.append({
+                'company_name': r.company_name,
+                'company_ticker': r.company_ticker,
+                'filing_date': r.filing_date,
+                'snippet': r.chunk_text[:500],
+                'filing_url': r.filing_url,
+                'similarity_score': r.similarity_score,
+            })
+
+        system_msg = "You are a financial analyst assistant. Answer concisely with clear citations."
+        user_msg = {
+            'question': query,
+            'citations': citations,
+        }
+
+        resp = client.chat.completions.create(
+            model="gpt-3.5-turbo",
+            response_model=StructuredAnswer,
+            messages=[
+                {"role": "system", "content": system_msg},
+                {"role": "user", "content": json.dumps(user_msg)},
+            ],
+            max_tokens=600,
+            temperature=0.3,
+        )
+        return resp.dict()
+    except Exception as e:
+        logger.error(f"Structured answer failed: {e}")
+        return None
 
 if __name__ == "__main__":
     import uvicorn

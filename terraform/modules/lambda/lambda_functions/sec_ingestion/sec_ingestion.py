@@ -5,6 +5,7 @@ import logging
 from datetime import datetime, timedelta
 from bs4 import BeautifulSoup
 import os
+import re
 
 # Configure logging
 logger = logging.getLogger()
@@ -48,7 +49,7 @@ def lambda_handler(event, context):
                 filings = get_company_filings(company['cik'], start_date, end_date)
                 
                 for filing in filings:
-                    if filing['form'] == '10-K':
+                    if filing['form'] == '10-K' or filing['form'] == '10-Q':
                         # Fetch and store the filing
                         store_filing(company, filing)
                         
@@ -115,7 +116,7 @@ def get_company_filings(cik, start_date, end_date):
     filtered_filings = []
     if 'filingDate' in filings and 'form' in filings:
         for i, filing_date in enumerate(filings['filingDate']):
-            if filings['form'][i] == '10-K':
+            if filings['form'][i] == '10-K' or filings['form'][i] == '10-Q':
                 filing_date_obj = datetime.strptime(filing_date, '%Y-%m-%d')
                 if start_date <= filing_date_obj <= end_date:
                     filtered_filings.append({
@@ -172,9 +173,78 @@ def store_filing(company, filing):
         
         logger.info(f"Stored filing for {company['name']} - {filing['filingDate']}")
 
+def split_into_sentences(text):
+    """
+    Split text into sentences using a light-weight regex while avoiding
+    common abbreviations. Returns a list of sentence strings.
+    """
+    abbreviations = r'(?:Mr|Mrs|Ms|Dr|Prof|Inc|Ltd|Jr|Sr|Co|Corp|No|Nos|Art|Sec|Fig|Eq|vs|U\.S|U\.K|e\.g|i\.e)'
+    pattern = re.compile(r'(?<!' + abbreviations + r')(?<=[.!?])\s+(?=[A-Z(0-9])')
+    sentences = re.split(pattern, text)
+    sentences = [s.strip() for s in sentences if s and s.strip()]
+    return sentences
+
+def clean_risk_text(raw_text):
+    """
+    Clean extracted risk text:
+    - Remove common headers/footers and page numbers
+    - Remove footnote markers like [1] and (1)
+    - Fix hyphenated line breaks across wrapped lines
+    - Normalize whitespace
+    - Preserve sentence boundaries by returning one sentence per line
+    """
+    text = raw_text.replace('\xa0', ' ')
+
+    # Drop header/footer/page number lines
+    lines = text.splitlines()
+    header_footer_patterns = [
+        r'^\s*Table of Contents\s*$',
+        r'^\s*TABLE OF CONTENTS\s*$',
+        r'^\s*UNITED STATES SECURITIES AND EXCHANGE COMMISSION\s*$',
+        r'^\s*SECURITIES AND EXCHANGE COMMISSION\s*$',
+        r'^\s*Form\s+10-[KQ](?:/A)?\s*$',
+        r'^\s*PART\s+[IVXLC]+\s*$',
+        r'^\s*Item\s+1A\.\s*Risk Factors\s*$',
+        r'^\s*ITEM\s+1A\.\s*RISK FACTORS\s*$',
+        r'^\s*SIGNATURES\s*$',
+        r'^\s*Forward[- ]Looking Statements\s*$',
+        r'^\s*INDEX\s*$'
+    ]
+    page_number_patterns = [
+        r'^\s*Page\s+\d+(\s+of\s+\d+)?\s*$',
+        r'^\s*\[\s*Page\s*\d+\s*\]\s*$',
+        r'^\s*-\s*\d+\s*-\s*$',
+        r'^\s*\d+\s*$'
+    ]
+    compiled_line_patterns = [re.compile(p) for p in (header_footer_patterns + page_number_patterns)]
+    kept_lines = []
+    for line in lines:
+        if any(p.match(line) for p in compiled_line_patterns):
+            continue
+        kept_lines.append(line)
+    text = '\n'.join(kept_lines)
+
+    # Remove inline footnote markers like [1] or (1)
+    text = re.sub(r'(?<=\w)\s*\[\d+\]', '', text)
+    text = re.sub(r'(?<=\w)\s*\(\d+\)', '', text)
+
+    # Fix hyphenated line breaks: e.g., "invest-\nments" -> "investments"
+    text = re.sub(r'(\w)-\s*\n\s*(\w)', r'\1\2', text)
+
+    # Collapse newlines then normalize whitespace
+    text = re.sub(r'\n+', ' ', text)
+    text = re.sub(r'\s+', ' ', text).strip()
+
+    # Ensure space after sentence punctuation when followed by a letter
+    text = re.sub(r'([.!?])([A-Z])', r'\1 \2', text)
+
+    # Split into sentences and return one per line
+    sentences = split_into_sentences(text)
+    return '\n'.join(sentences)
+
 def extract_risk_factors(soup):
     """
-    Extract Risk Factors section from 10-K filing
+    Extract Risk Factors section from 10-K or 10-Q filing
     """
     # Look for Risk Factors section
     risk_section = None
@@ -220,4 +290,7 @@ def extract_risk_factors(soup):
                     risk_section = full_text[start_idx:end_idx]
                     break
     
-    return risk_section 
+    if not risk_section:
+        return None
+
+    return clean_risk_text(risk_section)

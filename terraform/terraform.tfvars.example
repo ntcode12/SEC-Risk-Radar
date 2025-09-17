@@ -1,0 +1,29 @@
+# Copy this file to terraform.tfvars and fill in values as needed
+
+# Core
+environment       = "dev"                       # dev | staging | prod
+aws_region        = "us-east-1"
+
+# Networking
+vpc_cidr          = "10.0.0.0/16"
+availability_zones = ["us-east-1a", "us-east-1b"]
+
+# RDS
+db_username       = "risk_radar_admin"
+db_password       = "REPLACE_ME"
+db_instance_class = "db.t3.micro"
+
+# EC2 (API + Milvus host)
+ec2_instance_type = "t3.medium"
+key_name          = "your-keypair-name"
+redhat_ami_id     = "ami-0c02fb55956c7d316"     # Update if using different region
+
+# External services
+openai_api_key    = "sk-REPLACE_ME"
+sec_api_key       = "REPLACE_ME"
+
+# Milvus connection (used by API via SSM)
+milvus_host       = "localhost"                  # Will be overridden in SSM/EC2 user-data
+milvus_port       = 19530
+
+
